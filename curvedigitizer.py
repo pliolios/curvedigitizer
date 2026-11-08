@@ -1,5 +1,5 @@
 '''
-Copyright (c) 2020 Pantelis Liolios
+Copyright (c) 2020-2026 Pantelis Liolios
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,7 @@ SOFTWARE.
 
 from tkinter import Tk, filedialog, messagebox, simpledialog
 
-from numpy import asarray, savetxt
+import numpy as np
 
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
@@ -39,10 +39,11 @@ def run():
     root.withdraw()
     # open the dialog
     filein = filedialog.askopenfilename(
-        title = "Select image to digitize",
-        filetypes = (
-            ("jpeg files","*.jpg"),
-            ("png files","*.png"))
+        title="Select image to digitize",
+        filetypes=(
+            ("JPEG files", "*.jpg *.jpeg"),
+            ("PNG files", "*.png"),
+            ("All files", "*.*"))
         )
     if len(filein) == 0:
         # nothing selected, return
@@ -55,18 +56,19 @@ def run():
     ax.axis('off')  # clear x-axis and y-axis
 
     # get reference length in x direction
-    xfactor = getReferenceLength(0)
+    xfactor = get_reference_length(0)
 
     # get the reference length in y direction
-    yfactor = getReferenceLength(1)
+    yfactor = get_reference_length(1)
     
-    # digitize curves until stoped by the user
+    # digitize curves until stopped by the user
     reply = True
     while reply:
 
         messagebox.showinfo("Digitize curve",
-            "Please digitize the curve. The first point is the origin." +
-            "Left click: select point; Right click: undo; Middle click: finish"
+            "Please digitize the curve. The first point is the origin. "
+            "Left click: select point; Right click: undo; "
+            "Middle click or Enter: finish"
             )
 
         # get the curve points
@@ -75,20 +77,20 @@ def run():
             timeout=0,
             show_clicks=True
             )
-        x = asarray(x)
+        x = np.asarray(x)
         
-        ax.plot(x[:,0],x[:,1],'g','linewidth',1.5)
+        ax.plot(x[:, 0], x[:, 1], 'g', linewidth=1.5)
         plt.draw()
 
         # convert the curve points from pixels to coordinates
-        x[:,0] = (x[:,0]-x[0,0]) * xfactor
-        x[:,1] = (x[:,1]-x[0,1]) * yfactor
+        x[:, 0] = (x[:, 0] - x[0, 0]) * xfactor
+        x[:, 1] = (x[:, 1] - x[0, 1]) * yfactor
 
         # write the data to a file
         # first get the filename
-        validFile = False
+        valid_file = False
 
-        while not validFile:
+        while not valid_file:
             fileout = filedialog.asksaveasfilename(
                 title = "Select file to save the data",
                 filetypes = [ ("Simple text files (.txt)", "*.txt") ],
@@ -98,10 +100,10 @@ def run():
                 # nothing selected, pop up message to retry
                 messagebox.showinfo("Filename error", "Please select a filename to save the data.")
             else:
-                validFile = True
+                valid_file = True
 
         # write the data to file
-        savetxt(fileout, x, delimiter='\t')
+        np.savetxt(fileout, x, delimiter='\t')
 
         
         reply = messagebox.askyesno("Finished?",
@@ -111,45 +113,51 @@ def run():
     # clear the figure
     plt.clf()
 
-def getReferenceLength(index):
+def get_reference_length(index):
     '''
     Get the reference length in the requested direction
 
-    USAGE: factor = getReferenceLength(index)
+    USAGE: factor = get_reference_length(index)
     index = 0 for x-direction or 1 for y-direction
     '''
 
     # define a 'direction' string
     direction = 'x' if index == 0 else 'y'
+    order = 'left point, then the right' if index == 0 else 'lower point, then the upper'
 
     # get the reference length
     reply = False
     while not reply:
         messagebox.showinfo("Select reference length",
-            "Use the mouse to select the reference length in {:s} direction.".format(direction) +
-            "Click the start and the end of the reference length."
+            f"Use the mouse to select the reference length in {direction} direction. "
+            f"Click the {order} point of the reference length."
             )
         coord = plt.ginput(
             2,
             timeout=0,
             show_clicks=True
-            ) # capture only two points
+            )  # capture only two points
+        deltaref = coord[1][index] - coord[0][index]
+        if deltaref == 0:
+            messagebox.showerror("Error", "The two points must be different.")
+            continue
+
         # ask for a valid length
-        validLength = False
-        while not validLength:
+        valid_length = False
+        while not valid_length:
             reflength = simpledialog.askfloat("Enter reference length",
-                "Enter the reference length in {:s} direction".format(direction))
+                f"Enter the reference length in {direction} direction")
             if isinstance(reflength, float):
-                validLength = True
+                valid_length = True
             else:
-                messagebox.showerror("Error","Please provide a valid length.")
+                messagebox.showerror("Error", "Please provide a valid length.")
         
-        # calculate scaling factor
-        deltaref=coord[1][index]-coord[0][index]
-        factor=reflength/deltaref
+        # calculate scale factor
+        factor = reflength / deltaref
 
         reply = messagebox.askyesno("Length confirmation",
-            "You selected {:4.0f} pixels in {:s} direction corresponding to {:4.4f} units. Is this correct?".format(deltaref, direction, reflength)
+            f"You selected {abs(deltaref):4.0f} pixels in {direction} direction "
+            f"corresponding to {reflength:4.4f} units. Is this correct?"
             )
     
     return factor

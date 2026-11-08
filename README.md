@@ -12,6 +12,6 @@ python curvedigitizer.py
 and follow the onscreen instructions. The tool does not support, yet, rotated or skew plots (i.e. badly scanned).
 
 ## Copyright
-Copyright (c) 2020 Pantelis Liolios.
+Copyright (c) 2020-2026 Pantelis Liolios.
 
 This software is released under the MIT license. See _LICENSE_ for details.
