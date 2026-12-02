@@ -164,7 +164,7 @@ def get_reference_length(index):
 
 if __name__ == "__main__":
     '''
-    Digitize curves from scanned plots
+    Digitize curves from scanned plots.
     '''
     
     # run the main function    
